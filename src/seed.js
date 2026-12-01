@@ -77,6 +77,7 @@ export async function seed(transaction) {
     { character_id: 7, name: 'Atlas', portal_gun_id: 3 },
     { character_id: 8, name: 'P-body', portal_gun_id: 4 },
     { character_id: 9, name: 'Defective Turret', portal_gun_id: null },
+    { character_id: 10, name: 'Potato GLaDOS', portal_gun_id: 2 },
   ], { transaction });
 
   // sex is M or F: male or female.
@@ -122,6 +123,13 @@ export async function seed(transaction) {
       type: 'Sentry Turret',
       assignment: 'Chamber Defense',
       description: null,
+    },
+    {
+      robot_id: 6,
+      character_id: 10,
+      type: 'Genetic Lifeform and Disk Operating System',
+      assignment: 'Potato Core',
+      description: 'GLaDOS running on a potato battery, still tied to the portal gun Chell is carrying.',
     },
   ], { transaction });
 

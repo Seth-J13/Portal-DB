@@ -1,4 +1,5 @@
 import { sequelize } from './db.js';
+import { Character, Human, Robot } from './models.js';
 
 const CHECKS = [
   {
@@ -157,4 +158,51 @@ END
 export async function ensureProcedure() {
   await sequelize.query('DROP PROCEDURE IF EXISTS sp_chambers_in_shaft');
   await sequelize.query(PROCEDURE_SQL);
+}
+
+async function indexExists(table, indexName) {
+  const [rows] = await sequelize.query(
+    `SELECT INDEX_NAME
+     FROM information_schema.STATISTICS
+     WHERE TABLE_SCHEMA = DATABASE()
+       AND LOWER(TABLE_NAME) = LOWER(:tableName)
+       AND INDEX_NAME = :indexName`,
+    { replacements: { tableName: table, indexName } }
+  );
+  return rows.length > 0;
+}
+
+export async function ensureSharedPortalGuns() {
+  if (!(await indexExists('Characters', 'idx_characters_portal_gun'))) {
+    await sequelize.query('CREATE INDEX idx_characters_portal_gun ON Characters (portal_gun_id)');
+  }
+  if (await indexExists('Characters', 'uq_characters_portal_gun')) {
+    await sequelize.query('ALTER TABLE Characters DROP INDEX uq_characters_portal_gun');
+  }
+
+  const chell = await Character.findOne({
+    where: { name: 'Chell' },
+    order: [['character_id', 'ASC']],
+  });
+  if (chell && Number(chell.portal_gun_id) !== 2) {
+    await chell.update({ portal_gun_id: 2 });
+  }
+
+  let potato = await Character.findOne({ where: { name: 'Potato GLaDOS' } });
+  if (!potato) {
+    potato = await Character.create({ name: 'Potato GLaDOS', portal_gun_id: 2 });
+  } else if (Number(potato.portal_gun_id) !== 2) {
+    await potato.update({ portal_gun_id: 2 });
+  }
+
+  const human = await Human.findOne({ where: { character_id: potato.character_id } });
+  const robot = await Robot.findOne({ where: { character_id: potato.character_id } });
+  if (!human && !robot) {
+    await Robot.create({
+      character_id: potato.character_id,
+      type: 'Genetic Lifeform and Disk Operating System',
+      assignment: 'Potato Core',
+      description: 'GLaDOS running on a potato battery, still tied to the portal gun Chell is carrying.',
+    });
+  }
 }

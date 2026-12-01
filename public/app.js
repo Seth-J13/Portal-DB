@@ -6,7 +6,7 @@ const RESOURCES = [
     id: 'characters',
     path: '/api/characters',
     label: 'Characters',
-    hint: 'A character holds at most one portal gun.',
+    hint: 'A character holds at most one portal gun. Several characters may hold the same gun.',
     keys: ['character_id'],
     fields: [
       { name: 'character_id', label: 'ID', type: 'number', auto: true },
@@ -826,6 +826,9 @@ function fieldControl(field, value, choices, locked) {
       extra.selected = true;
       control.append(extra);
     }
+    if (!locked && control.options.length > 12) {
+      label.append(optionSearch(control, field.label));
+    }
   } else if (field.type === 'select') {
     control = el('select', { name: field.name, required: true });
     for (const choice of field.choices) {
@@ -859,9 +862,48 @@ function fieldControl(field, value, choices, locked) {
     control.disabled = true;
     if (control.tagName === 'INPUT') control.readOnly = true;
   }
-  label.append(control);
+  if (!label.contains(control)) label.append(control);
   if (field.hint) label.append(el('p', { class: 'hint', text: field.hint }));
   return label;
+}
+
+function optionSearch(select, label) {
+  const search = el('input', {
+    type: 'search',
+    placeholder: `Search ${label.toLowerCase()}…`,
+    'aria-label': `Search ${label}`,
+    autocomplete: 'off',
+  });
+  const options = [...select.options].map((option) => ({ value: option.value, text: option.text }));
+  let chosen = select.value;
+  select.addEventListener('change', () => {
+    chosen = select.value;
+  });
+  search.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') event.preventDefault();
+  });
+  search.addEventListener('input', () => {
+    const query = search.value.trim().toLowerCase();
+    select.replaceChildren();
+    for (const option of options) {
+      if (query && option.value === '') continue;
+      if (query && !option.text.toLowerCase().includes(query)) continue;
+      const node = el('option', { value: option.value, text: option.text });
+      if (option.value === chosen) node.selected = true;
+      select.append(node);
+    }
+    const picked = [...select.options].some((option) => option.value === chosen);
+    if (!picked) {
+      const prompt = el('option', {
+        value: '',
+        text: select.options.length ? 'Select a match' : 'No matches',
+      });
+      prompt.disabled = true;
+      prompt.selected = true;
+      select.prepend(prompt);
+    }
+  });
+  return search;
 }
 
 function coerce(field, raw) {

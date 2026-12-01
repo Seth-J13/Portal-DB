@@ -12,7 +12,7 @@ import { httpError } from './errors.js';
  * natural discriminator already on the diagram.
  *
  * Humans and Robots are one-to-one subtypes of Characters, so character_id is UNIQUE.
- * A portal gun is held by at most one character, so Characters.portal_gun_id is UNIQUE.
+ * A character holds at most one portal gun. Several characters may hold that same gun.
  */
 
 export const Gel = sequelize.define('Gel', {
@@ -118,7 +118,6 @@ export const Character = sequelize.define('Character', {
   portal_gun_id: {
     type: DataTypes.INTEGER,
     allowNull: true,
-    unique: 'uq_characters_portal_gun',
   },
 }, {
   tableName: 'Characters',
@@ -342,7 +341,7 @@ belongsTo(Character, PortalGun, {
   onDelete: 'SET NULL',
   onUpdate: 'CASCADE',
 });
-hasOne(PortalGun, Character, 'portal_gun_id', 'wielder');
+hasMany(PortalGun, Character, 'portal_gun_id', 'wielders');
 
 belongsTo(Human, Character, {
   foreignKey: 'character_id',

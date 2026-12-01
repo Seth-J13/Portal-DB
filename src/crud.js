@@ -1,4 +1,5 @@
 import { Op, literal } from 'sequelize';
+import { sanitizeRecord } from './sanitize.js';
 
 /**
  * CRUD goes through Sequelize models.
@@ -47,7 +48,7 @@ function withoutPrimaryKey(model, data) {
 }
 
 export function createRecord(model, data) {
-  return model.create(data);
+  return model.create(sanitizeRecord(model, data));
 }
 
 export function listRecords(model) {
@@ -57,6 +58,7 @@ export function listRecords(model) {
 function searchWhere(model, q) {
   if (!q) return undefined;
 
+  // Bound as a parameter. A search string that looks like SQL is only a pattern.
   const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
   const ors = [];
 
@@ -98,7 +100,7 @@ export function getRecord(model, where) {
 export async function updateRecord(model, where, data) {
   const row = await model.findOne({ where });
   if (!row) return null;
-  await row.update(withoutPrimaryKey(model, data));
+  await row.update(withoutPrimaryKey(model, sanitizeRecord(model, data)));
   return row;
 }
 

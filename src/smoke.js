@@ -50,20 +50,25 @@ export async function verifyDatabase() {
     `SELECT INDEX_NAME
      FROM information_schema.STATISTICS
      WHERE TABLE_SCHEMA = DATABASE()
+       AND LOWER(TABLE_NAME) = 'characters'
        AND NON_UNIQUE = 0
        AND INDEX_NAME = 'uq_characters_portal_gun'`
   );
-  assert(uniques.length > 0, 'uq_characters_portal_gun is missing');
+  assert(uniques.length === 0, 'uq_characters_portal_gun should be gone');
 
   const colorErrno = await expectFailure('Green portal', () => sequelize.query(
     "INSERT INTO Portals (portal_gun_id, Color, surface_id) VALUES (1, 'Green', 1)"
   ));
   assert(colorErrno === 3819 || colorErrno === 4025, `expected CHECK failure, got errno ${colorErrno}`);
 
-  const uniqueErrno = await expectFailure('second wielder', () => sequelize.query(
+  await sequelize.query(
     "INSERT INTO Characters (name, portal_gun_id) VALUES ('Duplicate Wielder', 2)"
-  ));
-  assert(uniqueErrno === 1062, `expected UNIQUE failure, got errno ${uniqueErrno}`);
+  );
+  const [shared] = await sequelize.query(
+    'SELECT COUNT(*) AS holders FROM Characters WHERE portal_gun_id = 2'
+  );
+  await sequelize.query("DELETE FROM Characters WHERE name = 'Duplicate Wielder'");
+  assert(Number(shared[0].holders) >= 2, 'two characters should be able to hold portal gun 2');
 
   const placements = await getPortalPlacements();
   assert(placements.length >= 3, 'portal placement join returned fewer than 3 characters');

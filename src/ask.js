@@ -27,7 +27,7 @@ Tables:
 
 Wiki_Articles rows were imported from the Portal Wiki (theportalwiki.com).
 kind is character, chamber, item, mechanic, gel, or article.
-Relationships: a character may hold one portal gun; a gun has up to two portals (Blue and Orange);
+Relationships: a character may hold one portal gun, and several characters may hold the same gun; a gun has up to two portals (Blue and Orange);
 a portal sits on a surface; a surface belongs to a test chamber; a chamber belongs to a shaft.
 
 Return JSON only, with no markdown:

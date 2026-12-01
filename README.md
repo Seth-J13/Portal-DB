@@ -41,7 +41,7 @@ On Windows, MySQL stores table names in lowercase. Workbench still opens them as
 - `CHECK chk_portal_color`: `Portals.Color` is `Blue` or `Orange`.
 - `CHECK chk_shaft_era`: `Shafts.era` is `Old` or `New`.
 - `CHECK chk_human_sex`: `Humans.sex` is `M` or `F`.
-- `UNIQUE uq_characters_portal_gun`: a portal gun has one wielder.
+- `INDEX idx_characters_portal_gun` on `Characters.portal_gun_id`. Several characters may hold the same gun.
 - `UNIQUE uq_humans_character` and `UNIQUE uq_robots_character`.
 - `INDEX idx_characters_name` on `Characters.name`.
 - `INDEX idx_wiki_articles_title` on `Wiki_Articles.title`.

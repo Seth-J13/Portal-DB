@@ -1,6 +1,6 @@
 import { sequelize, ensureDatabase } from './db.js';
 import { Character, TABLE_MODELS, initCharacterRoster } from './models.js';
-import { ensureChecks, ensureHazardDescriptions, ensureHumanSex, ensureIndex, ensureProcedure, ensureView } from './schema.js';
+import { ensureChecks, ensureHazardDescriptions, ensureHumanSex, ensureIndex, ensureProcedure, ensureSharedPortalGuns, ensureView } from './schema.js';
 import { seed } from './seed.js';
 import { ensureGameChambers } from './chambers.js';
 
@@ -41,6 +41,7 @@ export async function initDatabase({ force = false } = {}) {
   }
 
   await ensureGameChambers();
+  await ensureSharedPortalGuns();
   await ensureProcedure();
 }
 

@@ -20,6 +20,7 @@ import {
   WikiArticle,
 } from './models.js';
 import { createRecord, deleteRecord, getRecord, listRecords, listRecordsPage, updateRecord } from './crud.js';
+import { sanitizeValue } from './sanitize.js';
 import { chambersInShaft, getCharacterRoster, getPortalPlacements } from './queries.js';
 
 export const api = Router();
@@ -42,6 +43,11 @@ function integerId(value, label) {
     throw httpError(400, `${label} must be a positive integer`);
   }
   return Number(value);
+}
+
+function keyValue(model, field, raw, integer) {
+  if (integer) return integerId(raw, field);
+  return sanitizeValue(field, model.rawAttributes[field], raw);
 }
 
 function pageQuery(req) {
@@ -81,7 +87,7 @@ function mountCrud(path, model) {
   }));
 
   api.get(`${path}/:id`, asyncHandler(async (req, res) => {
-    const id = isInteger ? integerId(req.params.id, idAttr) : req.params.id;
+    const id = keyValue(model, idAttr, req.params.id, isInteger);
     const row = await getRecord(model, { [idAttr]: id });
     if (!row) throw httpError(404, 'Not found');
     res.json(row);
@@ -93,14 +99,14 @@ function mountCrud(path, model) {
   }));
 
   api.put(`${path}/:id`, asyncHandler(async (req, res) => {
-    const id = isInteger ? integerId(req.params.id, idAttr) : req.params.id;
+    const id = keyValue(model, idAttr, req.params.id, isInteger);
     const updated = await updateRecord(model, { [idAttr]: id }, requireBody(req));
     if (!updated) throw httpError(404, 'Not found');
     res.json(updated);
   }));
 
   api.delete(`${path}/:id`, asyncHandler(async (req, res) => {
-    const id = isInteger ? integerId(req.params.id, idAttr) : req.params.id;
+    const id = keyValue(model, idAttr, req.params.id, isInteger);
     const deleted = await deleteRecord(model, { [idAttr]: id });
     if (!deleted) throw httpError(404, 'Not found');
     res.json({ deleted });
@@ -114,7 +120,7 @@ function mountComposite(path, model, keySpecs) {
     const where = {};
     for (const key of keySpecs) {
       const raw = req.params[key.param];
-      where[key.field] = key.integer ? integerId(raw, key.field) : raw;
+      where[key.field] = keyValue(model, key.field, raw, key.integer);
     }
     return where;
   }
